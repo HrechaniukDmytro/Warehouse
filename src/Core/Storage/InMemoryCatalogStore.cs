@@ -12,6 +12,12 @@ public sealed class InMemoryCatalogStore(IEnumerable<Product>? seed = null) : IC
 
     public Product? GetById(string id) => _items.GetValueOrDefault(id);
 
+    public IReadOnlyList<Product> Find(Func<Product, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        return _items.Values.Where(predicate).ToList();
+    }
+
     public void Add(Product item)
     {
         ArgumentNullException.ThrowIfNull(item);

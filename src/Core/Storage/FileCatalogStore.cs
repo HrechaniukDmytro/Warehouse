@@ -69,28 +69,28 @@ public sealed class FileCatalogStore : ICatalogStore
         }
     }
 
-    public void Add(Product product)
+    public void Add(Product item)
     {
         EnsureLoaded();
-        ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(item);
 
-        if (GetById(product.Id) is not null)
-            throw new DomainException($"Товар з ID {product.Id} вже існує.");
+        if (GetById(item.Id) is not null)
+            throw new DomainException($"Товар з ID {item.Id} вже існує.");
 
-        _items.Add(product);
+        _items.Add(item);
         Save();
     }
 
-    public void Update(Product product)
+    public void Update(Product item)
     {
         EnsureLoaded();
-        ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(item);
 
-        var index = _items.FindIndex(p => p.Id == product.Id);
+        var index = _items.FindIndex(p => p.Id == item.Id);
         if (index < 0)
-            throw new DomainException($"Товар з ID {product.Id} не знайдено.");
+            throw new DomainException($"Товар з ID {item.Id} не знайдено.");
 
-        _items[index] = product;
+        _items[index] = item;
         Save();
     }
 

@@ -183,3 +183,15 @@ curl -i -X POST http://localhost:5080/api/products -H "Content-Type: application
 2. Термінал 2 — Запуск Blazor-клієнта (порт 5090):**  
    '''bash
    dotnet run --project src/Web --urls http://localhost:5090 
+
+
+## Архітектура
+
+Залежності спрямовані всередину — до доменної моделі:
+
+- `Core` — нічого з проєктів не використовує (доменні сутності, інваріанти, інтерфейси).
+- `Infrastructure` -> `Core` (EF Core, SQLite, міграції, реалізація сховища).
+- `Api` -> `Core`, `Infrastructure` (Minimal API, DTO, валідація, обробка помилок ProblemDetails).
+- `Cli` -> `Core` (консольний клієнт).
+- `Web` -> лише HTTP-контракт `Api` (Blazor Server клієнт без посилань на `Core` та `Infrastructure`).
+- `Core.Tests` -> `Core` (модульні тести доменної моделі).

@@ -1,0 +1,19 @@
+[
+  { "id": "P-001", "sku": "SKU-001", "name": "Цемент М400 25кг", "unit": "шт", "quantity": 120 },
+  { "id": "P-002", "sku": "SKU-002", "name": "Пісок будівельний", "unit": "т", "quantity": 18 },
+  { "id": "P-003", "sku": "SKU-003", "name": "Фарба водоемульсійна", "unit": "шт", "quantity": 45 },
+  { "id": "P-004", "sku": "SKU-004", "name": "Пензлик малярний", "unit": "шт", "quantity": 32 },
+  { "id": "P-005", "sku": "SKU-005", "name": "Шпаклівка фінішна", "unit": "кг", "quantity": 75 },
+  { "id": "P-006", "sku": "SKU-006", "name": "Гіпсокартон", "unit": "лист", "quantity": 60 },
+  { "id": "P-007", "sku": "SKU-007", "name": "Профіль металевий", "unit": "шт", "quantity": 140 },
+  { "id": "P-008", "sku": "SKU-008", "name": "Саморізи", "unit": "уп", "quantity": 25 },
+  { "id": "P-009", "sku": "SKU-009", "name": "Цегла керамічна", "unit": "шт", "quantity": 500 },
+  { "id": "P-010", "sku": "SKU-010", "name": "Клей плитковий", "unit": "кг", "quantity": 40 },
+  { "id": "P-011", "sku": "SKU-011", "name": "Плитка керамічна", "unit": "м2", "quantity": 85 },
+  { "id": "P-012", "sku": "SKU-012", "name": "Ґрунтовка", "unit": "л", "quantity": 28 },
+  { "id": "P-013", "sku": "SKU-013", "name": "Валик малярний", "unit": "шт", "quantity": 19 },
+  { "id": "P-014", "sku": "SKU-014", "name": "Піна монтажна", "unit": "балон", "quantity": 16 },
+  { "id": "P-015", "sku": "SKU-015", "name": "Штукатурка цементна", "unit": "кг", "quantity": 90 },
+  { "id": "P-016", "sku": "SKU-016", "name": "Дюбелі", "unit": "уп", "quantity": 22 },
+  { "id": "P-017", "sku": "SKU-017", "name": "Рукавиці робочі", "unit": "пара", "quantity": 12 }
+]

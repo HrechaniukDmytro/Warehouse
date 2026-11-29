@@ -73,4 +73,73 @@ public sealed class CatalogService(ICatalogStore store)
 
         return added;
     }
+
+    public async Task<int> ImportStreamAsync(ICatalogImporter importer, string path, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(importer);
+
+        var added = 0;
+        await foreach (var item in importer.ReadAsync(path, ct))
+        {
+            if (_store.GetById(item.Id) is not null) continue;
+
+            _store.Add(item);
+            OnChanged(item, CatalogChangeKind.Added, item.Quantity);
+            added++;
+        }
+
+        return added;
+    }
+
+    public async Task<int> ImportWithTimeoutAsync(
+        ICatalogImporter importer,
+        string path,
+        TimeSpan timeout,
+        CancellationToken userToken = default)
+    {
+        using var ctsTimeout = new CancellationTokenSource(timeout);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(userToken, ctsTimeout.Token);
+
+        try
+        {
+            return await ImportAsync(importer, path, linkedCts.Token);
+        }
+        catch (OperationCanceledException) when (ctsTimeout.IsCancellationRequested && !userToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Операцію скасовано за таймаутом ({timeout.TotalSeconds} сек).");
+        }
+    }
+
+    public async Task<int> ImportWithProgressAsync(
+    ICatalogImporter importer,
+    string path,
+    IProgress<int>? progress = null,
+    CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(importer);
+
+        var items = await importer.LoadAsync(path, ct);
+        var added = 0;
+        var total = items.Count;
+
+        for (var i = 0; i < total; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var item = items[i];
+
+            if (_store.GetById(item.Id) is null)
+            {
+                _store.Add(item);
+                OnChanged(item, CatalogChangeKind.Added, item.Quantity);
+                added++;
+            }
+
+            int percent = (int)(((double)(i + 1) / total) * 100);
+            progress?.Report(percent);
+
+            await Task.Delay(50, ct);
+        }
+
+        return added;
+    }
 }
