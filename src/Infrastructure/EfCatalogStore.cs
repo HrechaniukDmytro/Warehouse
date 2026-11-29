@@ -52,7 +52,7 @@ public sealed class EfCatalogStore(AppDbContext db) : ICatalogStore
     public void Update(Product item)
     {
         var row = db.Products.Single(x => x.Id == item.Id);
-        
+
         if (row.Sku != item.Sku && db.Products.Any(p => p.Sku == item.Sku))
         {
             throw new InvalidOperationException($"Товар з артикулом '{item.Sku}' вже існує в базі даних.");

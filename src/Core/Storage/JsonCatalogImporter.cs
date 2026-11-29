@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.Domain;
@@ -7,6 +8,11 @@ namespace Core.Storage;
 
 public sealed class JsonCatalogImporter : ICatalogImporter
 {
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     public async Task<IReadOnlyList<Product>> LoadAsync(string path, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
@@ -18,15 +24,10 @@ public sealed class JsonCatalogImporter : ICatalogImporter
 
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
 
-        var options = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
-
         List<ProductDto>? dtos;
         try
         {
-            dtos = await JsonSerializer.DeserializeAsync<List<ProductDto>>(stream, options, cancellationToken: ct);
+            dtos = await JsonSerializer.DeserializeAsync<List<ProductDto>>(stream, Options, cancellationToken: ct);
         }
         catch (JsonException ex)
         {
@@ -51,5 +52,48 @@ public sealed class JsonCatalogImporter : ICatalogImporter
         }
 
         return result;
+    }
+
+    public async IAsyncEnumerable<Product> ReadAsync(
+        string path,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        if (!File.Exists(path))
+            throw new FileNotFoundException($"Файл не знайдено: {path}", path);
+
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+
+        IAsyncEnumerable<ProductDto?> dtos;
+
+        try
+        {
+            dtos = JsonSerializer.DeserializeAsyncEnumerable<ProductDto>(stream, Options, cancellationToken: ct);
+        }
+        catch (JsonException ex)
+        {
+            throw new DomainException($"Файл {Path.GetFileName(path)} має некоректний формат JSON.", ex);
+        }
+
+        int index = 0;
+        await foreach (var dto in dtos.WithCancellation(ct))
+        {
+            index++;
+            if (dto is null) continue;
+
+            Product product;
+            try
+            {
+                product = Product.FromDto(dto);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new DomainException($"Запис {index}: {ex.Message}", ex);
+            }
+
+            yield return product;
+        }
     }
 }

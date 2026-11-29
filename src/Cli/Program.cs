@@ -1,6 +1,5 @@
 using System.Reflection;
 using Core.Configuration;
-using Core.Domain;
 using Core.Services;
 using Core.Storage;
 using Microsoft.Extensions.Configuration;
@@ -46,8 +45,8 @@ try
     {
         case "export":
             Console.WriteLine($"Файл даних : {fullPath}");
-            Console.WriteLine(apiKey is null 
-                ? "ApiKey: не заданий" 
+            Console.WriteLine(apiKey is null
+                ? "ApiKey: не заданий"
                 : $"ApiKey: присутній, довжина {apiKey.Length}");
 
             var items = store.List();
@@ -57,9 +56,9 @@ try
         case "import":
         case "--file":
             Console.WriteLine($"Файл даних : {fullPath}");
-            
-            var inputFilePath = args.Length > 1 
-                ? args[1] 
+
+            var inputFilePath = args.Length > 1
+                ? args[1]
                 : Path.Combine(AppContext.BaseDirectory, "data", "catalog.json");
 
             if (!File.Exists(inputFilePath))
@@ -75,7 +74,7 @@ try
 
             var importer = new JsonCatalogImporter();
             Console.WriteLine($"АСИНХРОННИЙ ІМПОРТ ДАНИХ з {Path.GetFileName(inputFilePath)}");
-            
+
             var importedCount = await service.ImportAsync(importer, inputFilePath, cts.Token);
             Console.WriteLine($"Успішно імпортовано {importedCount} нових записів у сховище.");
             break;

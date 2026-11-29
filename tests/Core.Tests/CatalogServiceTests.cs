@@ -6,8 +6,10 @@ namespace Core.Tests;
 
 public class CatalogServiceTests
 {
+    private static readonly string[] ExpectedTopSkus = ["SKU-BIG", "SKU-MID"];
+
     [Fact]
-    public void Receive_WithNegativeQuantity_Throws_AndKeepsState()
+    public void IssueWithQuantityGreaterThanStockThrowsAndKeepsState()
     {
         var store = new InMemoryCatalogStore();
         var service = new CatalogService(store);
@@ -18,7 +20,7 @@ public class CatalogServiceTests
     }
 
     [Fact]
-    public void Add_RaisesChangedExactlyOnce()
+    public void AddRaisesChangedExactlyOnce()
     {
         var service = new CatalogService(new InMemoryCatalogStore());
         var events = new List<CatalogChangedEventArgs>();
@@ -33,21 +35,21 @@ public class CatalogServiceTests
     [Theory]
     [InlineData(10, 1)]
     [InlineData(1, 0)]
-    public void LowStock_CountsOnlyBelowThreshold(int threshold, int expected)
+    public void LowStockCountsOnlyBelowThreshold(int threshold, int expected)
     {
         var count = Reports.ReportService.LowStock(TestData.Items(), threshold).Count;
         Assert.Equal(expected, count);
     }
 
     [Fact]
-    public void TopByQuantity_IsDeterministic()
+    public void TopByQuantityIsDeterministic()
     {
         var top = Reports.ReportService.TopByQuantity(TestData.Items(), 2).Select(l => l.Sku);
-        Assert.Equal(new[] { "SKU-BIG", "SKU-MID" }, top);
+        Assert.Equal(ExpectedTopSkus, top);
     }
 
     [Fact]
-    public async Task ImportAsync_WhenAlreadyCancelled_Throws()
+    public async Task ImportAsyncWhenAlreadyCancelledThrows()
     {
         var tempFile = Path.GetTempFileName();
         try
@@ -67,7 +69,7 @@ public class CatalogServiceTests
     }
 
     [Fact]
-    public async Task ImportAsync_WithInvalidData_ThrowsDomainException()
+    public async Task ImportAsyncWithInvalidDataThrowsDomainException()
     {
         var tempFile = Path.GetTempFileName();
         try
@@ -79,6 +81,28 @@ public class CatalogServiceTests
 
             await Assert.ThrowsAsync<DomainException>(
                 () => service.ImportAsync(new JsonCatalogImporter(), tempFile));
+        }
+        finally
+        {
+            if (File.Exists(tempFile)) File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public async Task ImportWithTimeoutAsyncWhenTimeoutExpiresThrowsTimeoutException()
+    {
+        var tempFile = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(tempFile, "[]");
+
+            var service = new CatalogService(new InMemoryCatalogStore());
+
+            await Assert.ThrowsAsync<TimeoutException>(
+                () => service.ImportWithTimeoutAsync(
+                    new JsonCatalogImporter(),
+                    tempFile,
+                    TimeSpan.FromMilliseconds(0)));
         }
         finally
         {
