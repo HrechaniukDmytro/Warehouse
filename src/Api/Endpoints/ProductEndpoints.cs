@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Api.Contracts;
+using Api.Filters;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
@@ -14,12 +15,41 @@ public static class ProductEndpoints
     {
         var group = app.MapGroup("/api/products").WithTags("Products");
 
-        // GET /api/products
-        group.MapGet("/", (ICatalogStore store) =>
-            TypedResults.Ok(store.List().Select(p => p.ToDto()).ToList()));
+        // GET /api/products?page=1&pageSize=20&search=цемент
+        group.MapGet("/", (
+            ICatalogStore store,
+            int page = 1,
+            int pageSize = 20,
+            string? search = null,
+            string? sortBy = "sku") =>
+        {
+            IEnumerable<Product> query = store.List();
 
-        group.MapGet("/low-stock", (ICatalogStore store, int threshold = 5) =>
-            TypedResults.Ok(store.Find(p => p.Quantity <= threshold).Select(p => p.ToDto()).ToList()));
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query = query.Where(p =>
+                    p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    p.Sku.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            query = sortBy?.ToLowerInvariant() switch
+            {
+                "name" => query.OrderBy(p => p.Name),
+                "quantity" => query.OrderBy(p => p.Quantity),
+                "quantity_desc" => query.OrderByDescending(p => p.Quantity),
+                _ => query.OrderBy(p => p.Sku)
+            };
+
+            var filteredList = query.ToList();
+            var total = filteredList.Count;
+            var pagedItems = filteredList
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(p => p.ToDto())
+                .ToList();
+
+            return TypedResults.Ok(new PagedResult<ProductDto>(pagedItems, total));
+        });
 
         // GET /api/products/{id}
         group.MapGet("/{id}", Results<Ok<ProductDto>, NotFound>
@@ -29,18 +59,19 @@ public static class ProductEndpoints
                 : TypedResults.NotFound());
 
         // POST /api/products
-        group.MapPost("/", Results<Created<ProductDto>, ValidationProblem>
-            (SaveProductRequest request, ICatalogStore store) =>
+       group.MapPost("/", Results<Created<ProductDto>, ValidationProblem>(SaveProductRequest request, ICatalogStore store) =>
         {
-            if (!request.TryValidate(out var errors))
-                return TypedResults.ValidationProblem(errors);
+            if (store.List().Any(p => p.Sku.Equals(request.Sku, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException($"Товар з артикулом '{request.Sku}' вже існує на складі!");
+            }
 
             var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
             var created = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity);
             store.Add(created);
 
             return TypedResults.Created($"/api/products/{created.Id}", created.ToDto());
-        });
+        }).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
         // PUT /api/products/{id}
         group.MapPut("/{id}", Results<Ok<ProductDto>, NotFound, ValidationProblem>
@@ -56,7 +87,7 @@ public static class ProductEndpoints
             store.Update(replacement);
 
             return TypedResults.Ok(replacement.ToDto());
-        });
+        }).AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
         // DELETE /api/products/{id}
         group.MapDelete("/{id}", Results<NoContent, NotFound>
